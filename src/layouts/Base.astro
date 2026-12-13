@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import { absoluteUrl } from "../lib/posts";
-import { site, nav } from "../data/site";
+import { site, nav, type NavKey } from "../data/site";
 
 interface Props {
   title: string;
@@ -10,17 +10,20 @@ interface Props {
   image?: string;
   type?: "website" | "article";
   jsonLd?: Record<string, unknown>;
-  current?: "poems" | "about";
+  current?: NavKey;
+  /** 写真の上にヘッダーが重なるページ（トップ・詩・作品ページ） */
+  overPhoto?: boolean;
 }
 
 const {
   title,
   description,
   path,
-  image = "/images/eyecatch-ohayo.jpg",
+  image = "/images/ogp.jpg",
   type = "website",
   jsonLd,
   current,
+  overPhoto = false,
 } = Astro.props;
 
 const canonical = absoluteUrl(path);
@@ -57,6 +60,7 @@ const fullTitle = path === "/" ? title : `${title} | ${site.name}`;
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#3a7bd5" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -65,29 +69,18 @@ const fullTitle = path === "/" ? title : `${title} | ${site.name}`;
     />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
-  <body>
+  <body class={overPhoto ? "over-photo" : undefined}>
     <div class="aurora" aria-hidden="true">
-      <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i>
+      <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
     </div>
 
-    <header>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label={`${site.name} トップへ`}>
+        <img src={`/images/ru-mark.png${v}`} alt="" width="56" height="39" />
+      </a>
       <nav class="pill" aria-label="メインメニュー">
         {nav.map((item) => (
-          <a
-            href={item.href}
-            class={"primary" in item && item.primary ? "primary" : undefined}
-            aria-current={
-              (item.label === "詩を読む" && current === "poems") ||
-              (item.label === "About" && current === "about")
-                ? "page"
-                : undefined
-            }
-            {...("external" in item && item.external
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {})}
-          >
-            {item.label}
-          </a>
+          <a href={item.href} aria-current={current === item.key ? "page" : undefined}>{item.label}</a>
         ))}
       </nav>
     </header>
@@ -96,14 +89,16 @@ const fullTitle = path === "/" ? title : `${title} | ${site.name}`;
       <slot />
     </main>
 
-    <footer class="footer glass">
+    <footer class="footer">
       <div class="footer-inner">
-        <a href="/" aria-label={`${site.name} トップへ`}>
-          <img src={`/images/rie-utopia-logo.png${v}`} alt="" />
+        <a href="/" aria-label={`${site.name} トップへ`} class="footer-logo">
+          <img src={`/images/rie-utopia-logo.png${v}`} alt={site.name} width="1600" height="405" loading="lazy" />
         </a>
         <nav class="footer-nav" aria-label="フッターメニュー">
-          <a href="/poems">詩を読む</a>
-          <a href="/#about">About</a>
+          <a href="/">トップ</a>
+          {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+        </nav>
+        <nav class="footer-nav footer-sns" aria-label="SNS">
           <a href={site.links.instagram.url} target="_blank" rel="noopener noreferrer">Instagram</a>
           <a href={site.links.x.url} target="_blank" rel="noopener noreferrer">X</a>
           <a href={site.links.note.url} target="_blank" rel="noopener noreferrer">note</a>

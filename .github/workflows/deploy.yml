@@ -3,12 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  repository_dispatch:
-    # microCMS の Webhook から呼ばれる。保存・公開の数分後にサイトへ反映される（DEPLOY.md 参照）
-    types: [microcms-update]
   schedule:
-    # Webhook の取りこぼし対策。GitHub の定期実行は遅れることが多く、数時間おきになる
-    - cron: "0 * * * *"
+    # note の最新記事を取り込み直すため、1日1回だけビルドする
+    - cron: "0 21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,9 +26,6 @@ jobs:
         run: npm ci
 
       - name: Build
-        env:
-          MICROCMS_SERVICE_DOMAIN: ${{ secrets.MICROCMS_SERVICE_DOMAIN }}
-          MICROCMS_API_KEY: ${{ secrets.MICROCMS_API_KEY }}
         run: npm run build
 
       - name: Deploy to gh-pages branch

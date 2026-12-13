@@ -1,19 +1,22 @@
 /**
  * サイトの文言・リンクはここだけ編集すれば更新できます。
- * （詩・日記は microCMS、noteの記事は note のRSSから自動で入ります）
+ * （詩・日記は src/content/ の Markdown か /admin の編集画面から。noteの記事は note のRSSから自動で入ります）
  */
 export const site = {
   name: "Rie-Utopia",
   url: "https://rie-utopia.com",
   penName: "空色りえ",
   /** ロゴ・faviconを差し替えたら +1。ブラウザの古いキャッシュを確実に更新させる */
-  assetVersion: 2,
+  assetVersion: 3,
   role: "詩人 / エッセイスト",
   description:
     "青空の下で綴る詩のポートフォリオ。双極性障害とともに生きながら、空の色を言葉にする詩人 空色りえ（rie-Utopia）の作品集。",
 
   /** トップの見出し下に出るキャッチコピー（1要素=1行） */
   tagline: ["空の色を言葉にする。", "生きた証を書きとめていく。"],
+
+  /** トップの一番上に全面で敷く空の写真 */
+  heroImage: "/images/wp/8fdd7f6b268c.jpg",
 
   about: {
     paragraphs: [
@@ -25,6 +28,8 @@ export const site = {
   /** トップの引用。sourceTitle を含むタイトルの詩へリンクします */
   quote: {
     lines: ["ここまで", "よくがんばったね。"],
+    /** 引用の背景に使う空の写真 */
+    image: "/images/wp/3de96a28c213.jpg",
     sourceTitle: "よくここまでがんばったね",
   },
 
@@ -36,8 +41,9 @@ export const site = {
 } as const;
 
 export const nav = [
-  { label: "詩を読む", href: "/poems", primary: true },
-  { label: "About", href: "/#about" },
-  { label: "note", href: site.links.note.url, external: true },
-  { label: "Instagram", href: site.links.instagram.url, external: true },
+  { label: "詩", href: "/poems", key: "poems" },
+  { label: "日記", href: "/diary", key: "diary" },
+  { label: "プロフィール", href: "/profile", key: "profile" },
 ] as const;
+
+export type NavKey = (typeof nav)[number]["key"];

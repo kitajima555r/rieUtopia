@@ -1,6 +1,7 @@
-import fallbackJson from "../data/posts.fallback.json";
+import { getCollection } from "astro:content";
+import { site } from "../data/site";
 
-export type Category = "poem" | "diary" | "life";
+export type Category = "poem" | "diary";
 
 export interface Post {
   id: string;
@@ -12,91 +13,90 @@ export interface Post {
   lines: string[];
 }
 
-export const CATEGORY_LABELS: Record<Category, string> = {
-  poem: "詩",
-  diary: "日記",
-  life: "生きる",
-};
+export const CATEGORY_LABELS: Record<Category, string> = { poem: "詩", diary: "日記" };
 
-const CATEGORY_ALIASES: Record<string, Category> = {
-  詩: "poem",
-  日記: "diary",
-  生きる: "life",
-};
+/** 写真が指定されていない作品に使う空の写真。同じ写真が続かないよう作品ごとに割り当てる */
+export const SKY_PHOTOS = [
+  "/images/wp/142d7339bd2f.jpg",
+  "/images/wp/3de96a28c213.jpg",
+  "/images/wp/8fdd7f6b268c.jpg",
+  "/images/wp/2c8bea97d6e5.jpg",
+  "/images/wp/d22633c6e508.jpg",
+  "/images/wp/f964bf03ec45.jpg",
+  "/images/wp/e31d6c001c92.jpg",
+  "/images/about-profile.jpg",
+  "/images/wp/618c95d05a69.jpg",
+  "/images/sky-bg.png",
+  "/images/eyecatch-kokoni.jpg",
+  "/images/wp/62f669b5f30f.jpg",
+];
 
-const env = (name: string): string | undefined =>
-  (import.meta.env as Record<string, string | undefined>)[name] ?? process.env[name];
+/** 文字入りの画像。詩の文字と重なって読みにくいので、背景には空の写真を使う */
+const TEXT_IMAGES = new Set([
+  "/images/wp/06f500ea8ff1.jpg",
+  "/images/wp/70a793e20515.jpg",
+  "/images/wp/0878e05f205c.jpg",
+  "/images/wp/85b6ed948b82.jpg",
+  "/images/wp/f00cba5226ce.jpg",
+  "/images/wp/03b0e265fc5f.jpg",
+  "/images/wp/2c469c470959.jpg",
+  "/images/eyecatch-mainichi.jpg",
+  "/images/eyecatch-ohayo.jpg",
+  "/images/eyecatch-098.jpg",
+  "/images/wp/b3f44a5812fe.jpg",
+]);
 
-function normalizeCategory(category: unknown): Category {
-  const raw = Array.isArray(category) ? category[0] : category;
-  if (!raw || typeof raw !== "string") return "poem";
-  return (CATEGORY_ALIASES[raw] ?? raw) as Category;
-}
+const toDate = (d: Date) => d.toISOString().slice(0, 10);
 
-function normalizeImage(item: any): string {
-  if (typeof item.image === "string" && item.image) {
-    return item.image.startsWith("http") ? item.image : `/${item.image.replace(/^\//, "")}`;
-  }
-  if (item.eyecatch?.url) return item.eyecatch.url;
-  if (typeof item.eyecatch === "string") return item.eyecatch;
-  return "";
-}
-
-function normalizePost(item: any): Post {
-  const category = normalizeCategory(item.category);
-  const lines: string[] = item.lines ?? String(item.body ?? "").split("\n");
-  return {
-    id: String(item.id),
-    title: item.title ?? "",
-    date: String(item.date ?? "").slice(0, 10),
+async function load(name: "poems" | "diary", category: Category): Promise<Post[]> {
+  const entries = await getCollection(name, (e) => !e.data.draft);
+  return entries.map((e) => ({
+    id: e.id,
+    title: e.data.title,
+    date: toDate(e.data.date),
     category,
-    categoryLabel: CATEGORY_LABELS[category] ?? category,
-    image: normalizeImage(item),
-    lines,
-  };
+    categoryLabel: CATEGORY_LABELS[category],
+    image: e.data.image ?? "",
+    lines: (e.body ?? "").replace(/\r\n/g, "\n").replace(/^\n+|\n+$/g, "").split("\n"),
+  }));
 }
 
-async function fetchFromMicroCMS(): Promise<Post[]> {
-  const serviceDomain = env("MICROCMS_SERVICE_DOMAIN");
-  const apiKey = env("MICROCMS_API_KEY") ?? env("MICROCMS_READ_API_KEY");
-  if (!serviceDomain || !apiKey) return [];
+const byDateDesc = (a: Post, b: Post) =>
+  a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1;
 
-  const limit = 100;
-  let offset = 0;
-  const contents: any[] = [];
-
-  try {
-    while (true) {
-      const url = `https://${serviceDomain}.microcms.io/api/v1/posts?orders=-date&limit=${limit}&offset=${offset}`;
-      const res = await fetch(url, { headers: { "X-MICROCMS-API-KEY": apiKey } });
-      if (!res.ok) throw new Error(`microCMS ${res.status}`);
-      const data = await res.json();
-      const page: any[] = data.contents ?? [];
-      contents.push(...page);
-      offset += limit;
-      if (offset >= (data.totalCount ?? 0) || page.length < limit) break;
+/** 写真のない作品・直前と同じ写真の作品に、空の写真を順番に割り当てる */
+function assignPhotos(posts: Post[]): Post[] {
+  let k = 0;
+  let prev = "";
+  for (const post of posts) {
+    if (!post.image || post.image === prev || TEXT_IMAGES.has(post.image)) {
+      let photo = SKY_PHOTOS[k++ % SKY_PHOTOS.length];
+      if (photo === prev) photo = SKY_PHOTOS[k++ % SKY_PHOTOS.length];
+      post.image = photo;
     }
-  } catch (err) {
-    console.warn(`microCMS 取得をスキップ（フォールバックを使用）: ${err}`);
-    return [];
+    prev = post.image;
   }
-
-  return contents.map(normalizePost);
+  return posts;
 }
 
-let cache: Promise<Post[]> | undefined;
+let cache: Promise<{ poems: Post[]; diary: Post[] }> | undefined;
 
-/** microCMS を優先し、同じタイトルのものは posts.json 側を除外して日付降順で返す */
-export function getPosts(): Promise<Post[]> {
-  cache ??= (async () => {
-    const microcms = await fetchFromMicroCMS();
-    const fallback = (fallbackJson as any[]).map(normalizePost);
-    const titles = new Set(microcms.map((p) => p.title));
-    const merged = [...microcms, ...fallback.filter((p) => !titles.has(p.title))];
-    return merged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  })();
+function loadAll() {
+  cache ??= (async () => ({
+    poems: assignPhotos((await load("poems", "poem")).sort(byDateDesc)),
+    diary: assignPhotos((await load("diary", "diary")).sort(byDateDesc)),
+  }))();
   return cache;
 }
+
+export const getPoems = async () => (await loadAll()).poems;
+export const getDiary = async () => (await loadAll()).diary;
+export async function getPosts(): Promise<Post[]> {
+  const { poems, diary } = await loadAll();
+  return [...poems, ...diary].sort(byDateDesc);
+}
+
+export const postUrl = (post: Post) => `/posts/${post.id}.html`;
 
 export function preview(post: Post, count = 2): string {
   return post.lines.filter((l) => l.trim()).slice(0, count).join("\n");
@@ -111,9 +111,8 @@ export function stanzas(post: Post): string[][] {
   const out: string[][] = [];
   let current: string[] = [];
   for (const line of post.lines) {
-    if (line.trim()) {
-      current.push(line);
-    } else if (current.length) {
+    if (line.trim()) current.push(line);
+    else if (current.length) {
       out.push(current);
       current = [];
     }
@@ -122,7 +121,10 @@ export function stanzas(post: Post): string[][] {
   return out;
 }
 
-export function absoluteUrl(path: string): string {
-  if (path.startsWith("http")) return path;
-  return `https://rie-utopia.com${path.startsWith("/") ? "" : "/"}${path}`;
+/** 最初の連（長すぎる場合は先頭の数行） */
+export function firstStanza(post: Post, max = 6): string[] {
+  return (stanzas(post)[0] ?? []).slice(0, max);
 }
+
+export const absoluteUrl = (path: string) =>
+  path.startsWith("http") ? path : new URL(path, site.url).toString();

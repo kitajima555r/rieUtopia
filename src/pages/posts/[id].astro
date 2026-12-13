@@ -1,26 +1,22 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { getPosts, description, stanzas, absoluteUrl, type Post } from "../../lib/posts";
+import { getPoems, getDiary, description, stanzas, absoluteUrl, postUrl, type Post } from "../../lib/posts";
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  return posts.map((post) => {
-    const sameCategory = posts.filter((p) => p.category === post.category);
-    const idx = sameCategory.findIndex((p) => p.id === post.id);
-    return {
+  const groups = [await getPoems(), await getDiary()];
+  return groups.flatMap((list) =>
+    list.map((post, idx) => ({
       params: { id: post.id },
-      props: {
-        post,
-        newer: sameCategory[idx - 1] as Post | undefined,
-        older: sameCategory[idx + 1] as Post | undefined,
-      },
-    };
-  });
+      props: { post, newer: list[idx - 1] as Post | undefined, older: list[idx + 1] as Post | undefined },
+    })),
+  );
 }
 
 const { post, newer, older } = Astro.props as { post: Post; newer?: Post; older?: Post };
-const path = `/posts/${post.id}.html`;
+const path = postUrl(post);
 const desc = description(post);
+const isPoem = post.category === "poem";
+const listHref = isPoem ? "/poems" : "/diary";
 const shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(absoluteUrl(path))}&text=${encodeURIComponent(post.title)}`;
 
 const jsonLd = {
@@ -32,7 +28,7 @@ const jsonLd = {
   image: post.image ? absoluteUrl(post.image) : undefined,
   text: post.lines.join("\n"),
   url: absoluteUrl(path),
-  author: { "@type": "Person", name: "rie-Utopia" },
+  author: { "@type": "Person", name: "空色りえ" },
 };
 ---
 
@@ -43,57 +39,42 @@ const jsonLd = {
   image={post.image || undefined}
   type="article"
   jsonLd={jsonLd}
-  current="poems"
+  current={isPoem ? "poems" : "diary"}
+  overPhoto
 >
-  <article class="glass reader">
-    <header class="reader-head">
-      <div class="reader-meta">
+  <section class="post-hero photo-bg">
+    <img class="bg" src={post.image} alt="" fetchpriority="high" />
+    <div class="post-hero-text">
+      <div class="meta">
         <time datetime={post.date}>{post.date}</time>
-        <a class="tag" href={`/poems?c=${post.category}`}>{post.categoryLabel}</a>
+        <a class="tag" href={listHref}>{post.categoryLabel}</a>
       </div>
       <h1>{post.title}</h1>
-    </header>
+    </div>
+  </section>
 
-    {post.image && (
-      <div class="reader-cover">
-        <img src={post.image} alt={post.title} width="1200" height="750" />
-      </div>
-    )}
-
+  <article class:list={["glass", "reader", isPoem ? "is-poem" : "is-diary"]}>
     <div class="reader-body">
       {stanzas(post).map((lines) => (
-        <p>
-          {lines.map((line, i) => (
-            <>
-              {i > 0 && <br />}
-              {line}
-            </>
-          ))}
-        </p>
+        <p>{lines.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>
       ))}
     </div>
 
     <div class="reader-actions">
       <a class="btn" href={shareUrl} target="_blank" rel="noopener noreferrer">Xで共有</a>
-      <a class="btn" href="/poems">一覧へ戻る</a>
+      <a class="btn ghost" href={isPoem ? `/poems#p-${post.id}` : "/diary"}>{isPoem ? "詩の一覧へ" : "日記の一覧へ"}</a>
     </div>
 
     {(older || newer) && (
       <nav class="reader-nav" aria-label="前後の作品">
         <div>
           {older && (
-            <a href={`/posts/${older.id}.html`}>
-              <small>← PREVIOUS</small>
-              {older.title}
-            </a>
+            <a href={postUrl(older)}><small>← 前の{post.categoryLabel}</small>{older.title}</a>
           )}
         </div>
         <div class="next">
           {newer && (
-            <a href={`/posts/${newer.id}.html`}>
-              <small>NEXT →</small>
-              {newer.title}
-            </a>
+            <a href={postUrl(newer)}><small>次の{post.categoryLabel} →</small>{newer.title}</a>
           )}
         </div>
       </nav>

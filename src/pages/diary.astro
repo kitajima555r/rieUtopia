@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+import { getDiary, postUrl, preview } from "../lib/posts";
+
+const diary = await getDiary();
+const years = [...new Set(diary.map((p) => p.date.slice(0, 4)))];
+---
+
+<Base
+  title="日記"
+  description="双極性障害とともに生きる日々の記録。空色りえの日記。"
+  path="/diary"
+  current="diary"
+>
+  <section class="page-head wrap">
+    <span class="eyebrow">Journal</span>
+    <h1 class="title">日記</h1>
+    <p class="lead">双極性障害とともに生きる日々の記録。<br />鬱期も躁期も、すべてが自分の言葉として残っていく場所。</p>
+  </section>
+
+  <div class="wrap narrow">
+    {years.map((year) => (
+      <section class="year-block">
+        <h2 class="year">{year}</h2>
+        <ul class="diary-list">
+          {diary.filter((p) => p.date.startsWith(year)).map((post) => (
+            <li>
+              <a href={postUrl(post)}>
+                <img src={post.image} alt="" loading="lazy" width="96" height="96" />
+                <div>
+                  <time datetime={post.date}>{post.date}</time>
+                  <h3>{post.title}</h3>
+                  <p>{preview(post, 1)}</p>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

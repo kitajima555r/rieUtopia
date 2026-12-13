@@ -1,0 +1,70 @@
+# 詩と日記の編集画面（Sveltia CMS）の設定
+# https://rie-utopia.com/admin/ を開き「トークンでサインイン」でログインします（README 参照）
+backend:
+  name: github
+  repo: kitajima555r/rieUtopia
+  branch: main
+  commit_messages:
+    create: "{{collection}}「{{slug}}」を追加"
+    update: "{{collection}}「{{slug}}」を更新"
+    delete: "{{collection}}「{{slug}}」を削除"
+    uploadMedia: "画像「{{path}}」を追加"
+
+locale: ja
+site_url: https://rie-utopia.com
+display_url: https://rie-utopia.com
+logo:
+  src: /images/ru-mark.png
+
+media_folder: public/images/uploads
+public_folder: /images/uploads
+# スマホの大きな写真は、アップロード時に自動で小さく（WebP・長辺2000px）します
+media_libraries:
+  default:
+    config:
+      transformations:
+        raster_image:
+          format: webp
+          quality: 82
+          width: 2000
+          height: 2000
+
+collections:
+  - name: poems
+    label: 詩
+    label_singular: 詩
+    folder: src/content/poems
+    create: true
+    slug: "{{year}}{{month}}{{day}}-{{hour}}{{minute}}"
+    identifier_field: title
+    summary: "{{date | date('YYYY-MM-DD')}}　{{title}}"
+    sortable_fields:
+      fields: [date, title]
+      default: { field: date, direction: descending }
+    preview_path: "/posts/{{slug}}.html"
+    fields: &fields
+      - { name: title, label: タイトル, widget: string }
+      - { name: date, label: 日付, widget: datetime, format: "YYYY-MM-DD", time_format: false, default: "{{now}}" }
+      - name: image
+        label: 空の写真（なくてもOK。ないときは自動で空の写真が入ります）
+        widget: image
+        required: false
+        accept: image/*
+      - name: body
+        label: 本文（1行 = 詩の1行、空行 = 連の区切り）
+        widget: text
+      - { name: draft, label: 下書き（オンにするとサイトに出ません）, widget: boolean, required: false, default: false }
+
+  - name: diary
+    label: 日記
+    label_singular: 日記
+    folder: src/content/diary
+    create: true
+    slug: "diary-{{year}}{{month}}{{day}}-{{hour}}{{minute}}"
+    identifier_field: title
+    summary: "{{date | date('YYYY-MM-DD')}}　{{title}}"
+    sortable_fields:
+      fields: [date, title]
+      default: { field: date, direction: descending }
+    preview_path: "/posts/{{slug}}.html"
+    fields: *fields

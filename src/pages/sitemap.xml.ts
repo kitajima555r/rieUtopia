@@ -6,6 +6,8 @@ export const GET: APIRoute = async () => {
   const urls = [
     `  <url><loc>${absoluteUrl("/")}</loc></url>`,
     `  <url><loc>${absoluteUrl("/poems")}</loc></url>`,
+    `  <url><loc>${absoluteUrl("/diary")}</loc></url>`,
+    `  <url><loc>${absoluteUrl("/profile")}</loc></url>`,
     ...posts.map(
       (post) =>
         `  <url><loc>${absoluteUrl(`/posts/${post.id}.html`)}</loc><lastmod>${post.date}</lastmod></url>`,
