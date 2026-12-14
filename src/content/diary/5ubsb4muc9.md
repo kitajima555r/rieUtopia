@@ -1,7 +1,7 @@
 ---
 title: "躁状態を自覚している。"
 date: 2026-12-13
-image: "https://images.microcms-assets.io/assets/bf187080c2844995a137f4b54b0c4658/ee31897615204b4db7f3c34cd0bfdfbc/IMG_6659.jpeg"
+image: "/images/wp/d22633c6e508.jpg"
 ---
 新しい資格を取ると決めたこと。
 個人事業主になると決めたこと。
