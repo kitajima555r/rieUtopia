@@ -13,7 +13,7 @@ const since = [...poems, ...diary].map((p) => p.date).sort()[0]?.slice(0, 4);
 const v = `?v=${site.assetVersion}`;
 ---
 
-<Base title="プロフィール" description={`${site.penName}（${site.name}）のプロフィール。${site.about.paragraphs[0]}`} path="/profile" current="profile">
+<Base title="プロフィール" description={`${site.penName}（${site.name}）のプロフィール。${site.about.lead}`} path="/profile" current="profile">
   <section class="page-head wrap">
     <span class="eyebrow">Profile</span>
     <h1 class="title">{site.penName}</h1>
