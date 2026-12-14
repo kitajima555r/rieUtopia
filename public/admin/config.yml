@@ -4,6 +4,8 @@ backend:
   name: github
   repo: kitajima555r/rieUtopia
   branch: main
+  # GitHub Pages では「GitHubにログイン」（OAuth）は使えないので、トークンでのログインだけにする
+  auth_methods: [token]
   commit_messages:
     create: "{{collection}}「{{slug}}」を追加"
     update: "{{collection}}「{{slug}}」を更新"
